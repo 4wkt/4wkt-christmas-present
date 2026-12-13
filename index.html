@@ -1078,6 +1078,14 @@ Come for the gifts, stay for the gossip! 🍷</span>
       };
 
       const DEFAULT_NAMES = ['Youmna', 'Maii', 'Menna'];
+      const DEFAULT_INVITE_DETAILS = {
+        blurb: "Let's exchange thoughtful surprises, share some laughs, and make one more lovely memory together.\nCome for the gifts, stay for the gossip!\u00A0🍷",
+        day: "30th",
+        month: "DEC",
+        time: "8:00 PM",
+        place: "Girls' Night",
+        rsvpLine: "Guess Who's Your Santa?"
+      };
       const STORAGE_KEY = 'girly_secret_santa_v2';
 
       const SWEET_NOTES = [
@@ -1331,9 +1339,20 @@ Come for the gifts, stay for the gossip! 🍷</span>
           }
           const json = new TextDecoder().decode(out);
           const data = JSON.parse(json);
-          if (data && data.g && data.r && Array.isArray(data.n) && data.n.length >= 2) {
-            return data;
-          }
+          if (!data || typeof data !== 'object') return null;
+          const names = Array.isArray(data.n) && data.n.length >= 2 ? data.n : [...DEFAULT_NAMES];
+          const giver = typeof data.g === 'number' ? names[data.g] : data.g;
+          const receiver = typeof data.r === 'number' ? names[data.r] : data.r;
+          if (!giver || !receiver) return null;
+          return {
+            g: giver,
+            r: receiver,
+            n: names,
+            b: data.b || '',
+            d: data.d || 'Dec 30, 2026',
+            t: data.t || 'evergreen',
+            inv: data.inv ? Object.assign({}, DEFAULT_INVITE_DETAILS, data.inv) : null
+          };
         } catch (e) {
           return null;
         }
@@ -1356,15 +1375,26 @@ Come for the gifts, stay for the gossip! 🍷</span>
 
       function buildInviteLinkFor(giver) {
         const receiver = state.assignments[giver];
-        const token = encodeInviteToken({
-          g: giver,
-          r: receiver,
-          n: state.names,
-          b: state.budget.trim(),
-          d: state.exchangeDate.trim(),
-          t: state.theme,
-          inv: state.inviteDetails
-        });
+        const isDefaultNames = state.names.length === DEFAULT_NAMES.length &&
+          state.names.every((n, i) => n === DEFAULT_NAMES[i]);
+        const payload = {
+          g: isDefaultNames ? state.names.indexOf(giver) : giver,
+          r: isDefaultNames ? state.names.indexOf(receiver) : receiver
+        };
+        if (!isDefaultNames) payload.n = state.names;
+        if (state.budget.trim()) payload.b = state.budget.trim();
+        if (state.exchangeDate.trim() && state.exchangeDate.trim() !== 'Dec 30, 2026') {
+          payload.d = state.exchangeDate.trim();
+        }
+        if (state.theme && state.theme !== 'evergreen') payload.t = state.theme;
+        const diffInv = {};
+        for (const k of Object.keys(DEFAULT_INVITE_DETAILS)) {
+          if (state.inviteDetails[k] && state.inviteDetails[k] !== DEFAULT_INVITE_DETAILS[k]) {
+            diffInv[k] = state.inviteDetails[k];
+          }
+        }
+        if (Object.keys(diffInv).length > 0) payload.inv = diffInv;
+        const token = encodeInviteToken(payload);
         return `${getCleanBaseUrl()}#invite=${token}`;
       }
 
