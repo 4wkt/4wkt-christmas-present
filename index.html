@@ -576,7 +576,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
                   <div id="cardDateMonth" class="uppercase tracking-wider">DEC</div>
                 </div>
                 <div class="border-l border-[#8b1524]/45 pl-2">
-                  <div id="cardTimeText">8:00 PM</div>
+                  <div id="cardTimeText">6:00 AM</div>
                   <div id="cardPlaceText" class="uppercase tracking-tight">Girls' Night</div>
                   <div id="cardCityText" class="uppercase tracking-tight">Secret Santa</div>
                 </div>
@@ -1115,11 +1115,11 @@ Come for the gifts, stay for the gossip! 🍷</span>
         blurb: "Let's exchange thoughtful surprises, share some laughs, and make one more lovely memory together.\nCome for the gifts, stay for the gossip!\u00A0🍷",
         day: "30th",
         month: "DEC",
-        time: "8:00 PM",
+        time: "6:00 AM",
         place: "Girls' Night",
         rsvpLine: "Guess Who's Your Santa?"
       };
-      const STORAGE_KEY = 'girly_secret_santa_v2';
+      const STORAGE_KEY = 'girly_secret_santa_v3';
 
       const SWEET_NOTES = [
         'Wrap something cozy & magical',
@@ -1213,7 +1213,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
           blurb: "Let's exchange thoughtful surprises, share some laughs, and make one more lovely memory together.\nCome for the gifts, stay for the gossip!\u00A0🍷",
           day: "30th",
           month: "DEC",
-          time: "8:00 PM",
+          time: "6:00 AM",
           place: "Girls' Night",
           rsvpLine: "Guess Who's Your Santa?"
         },
@@ -1414,10 +1414,10 @@ Come for the gifts, stay for the gossip! 🍷</span>
 
       function getCleanBaseUrl() {
         const typed = customBaseUrl.trim();
-        if (typed) return typed.replace(/#.*$/, '');
+        if (typed) return typed.replace(/#.*$/, '').replace(/\/index\.html$/i, '/');
         try {
           if (window.location.protocol === 'https:') {
-            const href = window.location.href.split('#')[0];
+            const href = window.location.href.split('#')[0].replace(/\/index\.html$/i, '/');
             if (!href.includes('unused.url') && !href.includes('srcdoc')) {
               return href;
             }
@@ -1488,6 +1488,9 @@ Come for the gifts, stay for the gossip! 🍷</span>
             if (saved.inviteDetails && typeof saved.inviteDetails === 'object') {
               if (saved.inviteDetails.rsvpLine && saved.inviteDetails.rsvpLine.includes('tap below to RSVP')) {
                 saved.inviteDetails.rsvpLine = "Guess Who's Your Santa?";
+              }
+              if (saved.inviteDetails.time === '8:00 PM') {
+                saved.inviteDetails.time = '6:00 AM';
               }
               if (saved.inviteDetails.blurb && saved.inviteDetails.blurb.includes('Come for the gifts')) {
                 saved.inviteDetails.blurb = saved.inviteDetails.blurb
@@ -2814,9 +2817,9 @@ Come for the gifts, stay for the gossip! 🍷</span>
         if (e.target === letterModal) closePersonalLetter();
       });
 
-      // Live Countdown to Dec 30, 2026 20:00
+      // Live Countdown to Dec 30, 2026 06:00
       function updateCountdown() {
-        const target = new Date('2026-12-30T20:00:00+02:00').getTime();
+        const target = new Date('2026-12-30T06:00:00+02:00').getTime();
         const diff = Math.max(0, target - Date.now());
         cdDays.textContent = String(Math.floor(diff / (1000 * 60 * 60 * 24))).padStart(2, '0');
         cdHours.textContent = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
@@ -2862,7 +2865,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
       checkHashInvite();
       try {
         if (window.location.protocol === 'https:') {
-          const href = window.location.href.split('#')[0];
+          const href = window.location.href.split('#')[0].replace(/\/index\.html$/i, '/');
           if (!href.includes('unused.url') && !href.includes('srcdoc')) {
             baseUrlInput.value = href;
             customBaseUrl = href;
