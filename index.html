@@ -1329,6 +1329,26 @@ Come for the gifts, stay for the gossip! 🍷</span>
 
       function decodeInviteToken(token) {
         try {
+          if (/^[0-9a-z]{2}$/i.test(token)) {
+            const val = parseInt(token, 36) - 36;
+            if (val >= 0 && val < 144) {
+              const code = val % 9;
+              const g = Math.floor(code / 3);
+              const r = code % 3;
+              const names = [...DEFAULT_NAMES];
+              if (names[g] && names[r] && g !== r) {
+                return {
+                  g: names[g],
+                  r: names[r],
+                  n: names,
+                  b: '',
+                  d: 'Dec 30, 2026',
+                  t: 'evergreen',
+                  inv: null
+                };
+              }
+            }
+          }
           let b64 = token.replace(/-/g, '+').replace(/_/g, '/');
           while (b64.length % 4) b64 += '=';
           const binary = atob(b64);
@@ -1394,8 +1414,17 @@ Come for the gifts, stay for the gossip! 🍷</span>
           }
         }
         if (Object.keys(diffInv).length > 0) payload.inv = diffInv;
+        const isUltraShort = isDefaultNames &&
+          !payload.b && !payload.d && !payload.t && !payload.inv &&
+          payload.g >= 0 && payload.g < 3 && payload.r >= 0 && payload.r < 3;
+        if (isUltraShort) {
+          const code = payload.g * 3 + payload.r;
+          const salt = (payload.g * 7 + payload.r * 11 + 5) % 16;
+          const shortToken = (salt * 9 + code + 36).toString(36);
+          return `${getCleanBaseUrl()}#i=${shortToken}`;
+        }
         const token = encodeInviteToken(payload);
-        return `${getCleanBaseUrl()}#invite=${token}`;
+        return `${getCleanBaseUrl()}#i=${token}`;
       }
 
       function copyTextWithToast(text, successMsg) {
@@ -2595,7 +2624,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
 
       function checkHashInvite() {
         const hash = window.location.hash || '';
-        const match = hash.match(/#invite=([A-Za-z0-9\-_]+)/);
+        const match = hash.match(/#(?:invite|i)=([A-Za-z0-9\-_]+)/);
         if (!match) return;
         const decoded = decodeInviteToken(match[1]);
         if (!decoded) return;
