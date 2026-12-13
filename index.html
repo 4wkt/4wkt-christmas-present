@@ -576,7 +576,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
                   <div id="cardDateMonth" class="uppercase tracking-wider">DEC</div>
                 </div>
                 <div class="border-l border-[#8b1524]/45 pl-2">
-                  <div id="cardTimeText">6:00 PM</div>
+                  <div id="cardTimeText">6:00PM</div>
                   <div id="cardPlaceText" class="uppercase tracking-tight">Girls' Night</div>
                   <div id="cardCityText" class="uppercase tracking-tight">Secret Santa</div>
                 </div>
@@ -1115,7 +1115,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
         blurb: "Let's exchange thoughtful surprises, share some laughs, and make one more lovely memory together.\nCome for the gifts, stay for the gossip!\u00A0🍷",
         day: "30th",
         month: "DEC",
-        time: "6:00 PM",
+        time: "6:00PM",
         place: "Girls' Night",
         rsvpLine: "Guess Who's Your Santa?"
       };
@@ -1213,7 +1213,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
           blurb: "Let's exchange thoughtful surprises, share some laughs, and make one more lovely memory together.\nCome for the gifts, stay for the gossip!\u00A0🍷",
           day: "30th",
           month: "DEC",
-          time: "6:00 PM",
+          time: "6:00PM",
           place: "Girls' Night",
           rsvpLine: "Guess Who's Your Santa?"
         },
@@ -1489,8 +1489,8 @@ Come for the gifts, stay for the gossip! 🍷</span>
               if (saved.inviteDetails.rsvpLine && saved.inviteDetails.rsvpLine.includes('tap below to RSVP')) {
                 saved.inviteDetails.rsvpLine = "Guess Who's Your Santa?";
               }
-              if (saved.inviteDetails.time === '8:00 PM' || saved.inviteDetails.time === '6:00 AM') {
-                saved.inviteDetails.time = '6:00 PM';
+              if (['8:00 PM', '8:00PM', '6:00 AM', '6:00 PM'].includes(saved.inviteDetails.time)) {
+                saved.inviteDetails.time = '6:00PM';
               }
               if (saved.inviteDetails.blurb && saved.inviteDetails.blurb.includes('Come for the gifts')) {
                 saved.inviteDetails.blurb = saved.inviteDetails.blurb
@@ -1819,8 +1819,16 @@ Come for the gifts, stay for the gossip! 🍷</span>
         let currentGiver = inviteState ? inviteState.giver : state.selectedSpinner;
 
         if (inviteState) {
-          const idx = names.indexOf(inviteState.receiver);
-          if (idx !== -1) targetIndex = idx;
+          const eligibleIndices = [];
+          for (let i = 0; i < names.length; i++) {
+            if (names[i].trim().toLowerCase() !== currentGiver.trim().toLowerCase()) {
+              eligibleIndices.push(i);
+            }
+          }
+          if (eligibleIndices.length > 0) {
+            targetIndex = eligibleIndices[cryptoRandomInt(eligibleIndices.length)];
+            inviteState.receiver = names[targetIndex];
+          }
         } else if (state.mode === 'secret') {
           if (!state.assignments[currentGiver]) {
             state.assignments = generateDerangement(names);
@@ -1886,7 +1894,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
 
       function onSpinFinished(targetIndex, giver) {
         const activeNames = inviteState ? inviteState.names : state.names;
-        const winner = inviteState ? inviteState.receiver : activeNames[targetIndex];
+        const winner = activeNames[targetIndex];
         playRevealChime();
         launchFestiveConfetti();
 
