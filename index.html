@@ -1125,8 +1125,18 @@ Come for the gifts, stay for the gossip! 🍷</span>
         place: "Girls' Night",
         rsvpLine: "Guess Who's Your Santa?"
       };
-      const STORAGE_KEY = 'girly_secret_santa_v3';
-      const LOCK_STORAGE_KEY = 'girly_secret_santa_locks_v1';
+      const STORAGE_KEY = 'girly_secret_santa_v4';
+      const LOCK_STORAGE_KEY = 'girly_secret_santa_locks_v2';
+
+      // Clear any previous cached state or old wheel spin locks automatically
+      try {
+        [
+          'girly_secret_santa_v1',
+          'girly_secret_santa_v2',
+          'girly_secret_santa_v3',
+          'girly_secret_santa_locks_v1'
+        ].forEach(k => localStorage.removeItem(k));
+      } catch (e) {}
 
       function getLockedPrivateResult(giver) {
         if (!giver) return null;
@@ -2756,7 +2766,8 @@ Come for the gifts, stay for the gossip! 🍷</span>
           isPreview: false
         };
         const savedLock = getLockedPrivateResult(inviteState.giver);
-        if (savedLock && inviteState.names.includes(savedLock)) {
+        const expectedFixed = FIXED_ASSIGNMENTS[inviteState.giver];
+        if (savedLock && inviteState.names.includes(savedLock) && (!expectedFixed || savedLock === expectedFixed)) {
           inviteState.lockedReceiver = savedLock;
           inviteState.receiver = savedLock;
         }
