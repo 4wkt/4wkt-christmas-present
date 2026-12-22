@@ -1111,6 +1111,12 @@ Come for the gifts, stay for the gossip! 🍷</span>
       };
 
       const DEFAULT_NAMES = ['Youmna', 'Maii', 'Menna'];
+      const DEFAULT_BUDGET = '500EGP';
+      const FIXED_ASSIGNMENTS = {
+        Youmna: 'Maii',
+        Maii: 'Menna',
+        Menna: 'Youmna'
+      };
       const DEFAULT_INVITE_DETAILS = {
         blurb: "Let's exchange thoughtful surprises, share some laughs, and make one more lovely memory together.\nCome for the gifts, stay for the gossip!\u00A0🍷",
         day: "30th",
@@ -1232,7 +1238,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
         assignments: {}, // { giver: receiver }
         revealedBy: {},  // { giver: true }
         selectedSpinner: DEFAULT_NAMES[0],
-        budget: '',
+        budget: DEFAULT_BUDGET,
         exchangeDate: 'Dec 30, 2026',
         wheelRotation: 0, // radians
         isSpinning: false,
@@ -1401,7 +1407,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
                   g: names[g],
                   r: names[r],
                   n: names,
-                  b: '',
+                  b: DEFAULT_BUDGET,
                   d: 'Dec 30, 2026',
                   t: 'evergreen',
                   inv: null
@@ -1428,7 +1434,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
             g: giver,
             r: receiver,
             n: names,
-            b: data.b || '',
+            b: data.b || DEFAULT_BUDGET,
             d: data.d || 'Dec 30, 2026',
             t: data.t || 'evergreen',
             inv: data.inv ? Object.assign({}, DEFAULT_INVITE_DETAILS, data.inv) : null
@@ -1462,7 +1468,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
           r: isDefaultNames ? state.names.indexOf(receiver) : receiver
         };
         if (!isDefaultNames) payload.n = state.names;
-        if (state.budget.trim()) payload.b = state.budget.trim();
+        if (state.budget.trim() && state.budget.trim() !== DEFAULT_BUDGET) payload.b = state.budget.trim();
         if (state.exchangeDate.trim() && state.exchangeDate.trim() !== 'Dec 30, 2026') {
           payload.d = state.exchangeDate.trim();
         }
@@ -1506,7 +1512,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
             state.theme = SLICE_PALETTES[saved.theme] ? saved.theme : 'evergreen';
             state.mode = saved.mode === 'free' ? 'free' : 'secret';
             state.soundOn = typeof saved.soundOn === 'boolean' ? saved.soundOn : true;
-            state.budget = typeof saved.budget === 'string' ? saved.budget : '';
+            state.budget = (typeof saved.budget === 'string' && saved.budget.trim()) ? saved.budget : DEFAULT_BUDGET;
             state.exchangeDate = typeof saved.exchangeDate === 'string' ? saved.exchangeDate : '';
             state.mode = saved.mode === 'free' ? 'free' : (saved.mode === 'invite' ? 'invite' : 'secret');
             if (saved.inviteDetails && typeof saved.inviteDetails === 'object') {
@@ -1851,15 +1857,22 @@ Come for the gifts, stay for the gossip! 🍷</span>
             openRevealModal(inviteState.giver, locked);
             return;
           }
-          const eligibleIndices = [];
-          for (let i = 0; i < names.length; i++) {
-            if (names[i].trim().toLowerCase() !== currentGiver.trim().toLowerCase()) {
-              eligibleIndices.push(i);
+          const fixedMatch = FIXED_ASSIGNMENTS[currentGiver];
+          const fixedIdx = fixedMatch ? names.indexOf(fixedMatch) : -1;
+          if (fixedIdx !== -1 && names[fixedIdx].trim().toLowerCase() !== currentGiver.trim().toLowerCase()) {
+            targetIndex = fixedIdx;
+            inviteState.receiver = names[fixedIdx];
+          } else {
+            const eligibleIndices = [];
+            for (let i = 0; i < names.length; i++) {
+              if (names[i].trim().toLowerCase() !== currentGiver.trim().toLowerCase()) {
+                eligibleIndices.push(i);
+              }
             }
-          }
-          if (eligibleIndices.length > 0) {
-            targetIndex = eligibleIndices[cryptoRandomInt(eligibleIndices.length)];
-            inviteState.receiver = names[targetIndex];
+            if (eligibleIndices.length > 0) {
+              targetIndex = eligibleIndices[cryptoRandomInt(eligibleIndices.length)];
+              inviteState.receiver = names[targetIndex];
+            }
           }
         } else if (state.mode === 'secret') {
           if (!state.assignments[currentGiver]) {
@@ -2716,11 +2729,12 @@ Come for the gifts, stay for the gossip! 🍷</span>
         if (tinyMatch) {
           const gIdx = parseInt(tinyMatch[1], 10) - 1;
           const names = [...DEFAULT_NAMES];
+          const gName = names[gIdx];
           decoded = {
-            g: names[gIdx],
-            r: names[(gIdx + 1) % names.length],
+            g: gName,
+            r: FIXED_ASSIGNMENTS[gName] || names[(gIdx + 1) % names.length],
             n: names,
-            b: '',
+            b: DEFAULT_BUDGET,
             d: 'Dec 30, 2026',
             t: 'evergreen',
             inv: null
@@ -2735,7 +2749,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
           giver: decoded.g,
           receiver: decoded.r,
           names: decoded.n,
-          budget: decoded.b || '',
+          budget: decoded.b || DEFAULT_BUDGET,
           date: decoded.d || 'Dec 30, 2026',
           theme: SLICE_PALETTES[decoded.t] ? decoded.t : 'evergreen',
           inv: decoded.inv && typeof decoded.inv === 'object' ? decoded.inv : null,
@@ -2940,7 +2954,9 @@ Come for the gifts, stay for the gossip! 🍷</span>
           }
         }
       } catch (e) {}
-      if (!isValidDerangement(state.names, state.assignments)) {
+      if (isValidDerangement(state.names, FIXED_ASSIGNMENTS)) {
+        state.assignments = Object.assign({}, FIXED_ASSIGNMENTS);
+      } else if (!isValidDerangement(state.names, state.assignments)) {
         state.assignments = generateDerangement(state.names);
         state.revealedBy = {};
       }
