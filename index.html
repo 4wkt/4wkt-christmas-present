@@ -1120,6 +1120,33 @@ Come for the gifts, stay for the gossip! 🍷</span>
         rsvpLine: "Guess Who's Your Santa?"
       };
       const STORAGE_KEY = 'girly_secret_santa_v3';
+      const LOCK_STORAGE_KEY = 'girly_secret_santa_locks_v1';
+
+      function getLockedPrivateResult(giver) {
+        if (!giver) return null;
+        try {
+          const raw = localStorage.getItem(LOCK_STORAGE_KEY);
+          if (!raw) return null;
+          const map = JSON.parse(raw);
+          const entry = map && map[giver.trim().toLowerCase()];
+          return entry && entry.receiver ? entry.receiver : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveLockedPrivateResult(giver, receiver) {
+        if (!giver || !receiver) return;
+        try {
+          const raw = localStorage.getItem(LOCK_STORAGE_KEY);
+          const map = raw ? (JSON.parse(raw) || {}) : {};
+          const key = giver.trim().toLowerCase();
+          if (!map[key]) {
+            map[key] = { receiver, spunAt: Date.now() };
+            localStorage.setItem(LOCK_STORAGE_KEY, JSON.stringify(map));
+          }
+        } catch (e) {}
+      }
 
       const SWEET_NOTES = [
         'Wrap something cozy & magical',
@@ -1451,10 +1478,7 @@ Come for the gifts, stay for the gossip! 🍷</span>
           !payload.b && !payload.d && !payload.t && !payload.inv &&
           payload.g >= 0 && payload.g < 3 && payload.r >= 0 && payload.r < 3;
         if (isUltraShort) {
-          const code = payload.g * 3 + payload.r;
-          const salt = (payload.g * 7 + payload.r * 11 + 5) % 16;
-          const shortToken = (salt * 9 + code + 36).toString(36);
-          return `${getCleanBaseUrl()}#i=${shortToken}`;
+          return `${getCleanBaseUrl()}#${payload.g + 1}`;
         }
         const token = encodeInviteToken(payload);
         return `${getCleanBaseUrl()}#i=${token}`;
@@ -1819,6 +1843,14 @@ Come for the gifts, stay for the gossip! 🍷</span>
         let currentGiver = inviteState ? inviteState.giver : state.selectedSpinner;
 
         if (inviteState) {
+          const locked = inviteState.lockedReceiver || (!inviteState.isPreview ? getLockedPrivateResult(inviteState.giver) : null);
+          if (locked) {
+            inviteState.lockedReceiver = locked;
+            inviteState.receiver = locked;
+            showToast("You've already used your spin — here's your match! 🎀");
+            openRevealModal(inviteState.giver, locked);
+            return;
+          }
           const eligibleIndices = [];
           for (let i = 0; i < names.length; i++) {
             if (names[i].trim().toLowerCase() !== currentGiver.trim().toLowerCase()) {
@@ -1899,6 +1931,12 @@ Come for the gifts, stay for the gossip! 🍷</span>
         launchFestiveConfetti();
 
         if (inviteState) {
+          inviteState.lockedReceiver = winner;
+          inviteState.receiver = winner;
+          if (!inviteState.isPreview) {
+            saveLockedPrivateResult(inviteState.giver, winner);
+          }
+          updateSpinButtonLabel();
           openRevealModal(inviteState.giver, winner);
         } else if (state.mode === 'secret') {
           state.revealedBy[giver] = true;
@@ -2200,7 +2238,8 @@ Come for the gifts, stay for the gossip! 🍷</span>
 
       function updateSpinButtonLabel() {
         if (inviteState) {
-          mainSpinLabel.textContent = `Spin My Secret Match`;
+          const locked = inviteState.lockedReceiver || (!inviteState.isPreview ? getLockedPrivateResult(inviteState.giver) : null);
+          mainSpinLabel.textContent = locked ? '👀 View My Locked Match' : 'Spin My Secret Match';
           return;
         }
         if (state.mode === 'secret') {
@@ -2672,9 +2711,25 @@ Come for the gifts, stay for the gossip! 🍷</span>
 
       function checkHashInvite() {
         const hash = window.location.hash || '';
-        const match = hash.match(/#(?:invite|i)=([A-Za-z0-9\-_]+)/);
-        if (!match) return;
-        const decoded = decodeInviteToken(match[1]);
+        const tinyMatch = hash.match(/^#([1-3])$/);
+        let decoded = null;
+        if (tinyMatch) {
+          const gIdx = parseInt(tinyMatch[1], 10) - 1;
+          const names = [...DEFAULT_NAMES];
+          decoded = {
+            g: names[gIdx],
+            r: names[(gIdx + 1) % names.length],
+            n: names,
+            b: '',
+            d: 'Dec 30, 2026',
+            t: 'evergreen',
+            inv: null
+          };
+        } else {
+          const match = hash.match(/#(?:invite|i)=([A-Za-z0-9\-_]+)/);
+          if (!match) return;
+          decoded = decodeInviteToken(match[1]);
+        }
         if (!decoded) return;
         inviteState = {
           giver: decoded.g,
@@ -2686,6 +2741,11 @@ Come for the gifts, stay for the gossip! 🍷</span>
           inv: decoded.inv && typeof decoded.inv === 'object' ? decoded.inv : null,
           isPreview: false
         };
+        const savedLock = getLockedPrivateResult(inviteState.giver);
+        if (savedLock && inviteState.names.includes(savedLock)) {
+          inviteState.lockedReceiver = savedLock;
+          inviteState.receiver = savedLock;
+        }
         state.theme = inviteState.theme;
         showInviteScreen = true;
       }
